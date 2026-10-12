@@ -48,7 +48,7 @@ py -3.11 -m venv .venv
 .venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
 Copy-Item .env.example .env
-python -m uvicorn app.main:app --reload
+python -m uvicorn app.main:app --reload --port 8001
 ```
 
 Frontend:
@@ -71,7 +71,7 @@ python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
 cp .env.example .env
-python -m uvicorn app.main:app --reload
+python -m uvicorn app.main:app --reload --port 8001
 ```
 
 Frontend:
@@ -82,7 +82,7 @@ npm install
 npm run dev
 ```
 
-Open `http://localhost:5173`. The API health indicator should show **API connected**. Interactive API docs are at `http://localhost:8000/docs`.
+Open `http://localhost:5173`. The API health indicator should show **API connected**. Interactive API docs are at `http://localhost:8001/docs`.
 
 By default, `MOCK_LLM=true` avoids external API calls. To use Anthropic, set `MOCK_LLM=false`, `ANTHROPIC_API_KEY`, and optionally `LLM_MODEL` in `backend/.env`. Never put the key in frontend variables or commit it.
 
