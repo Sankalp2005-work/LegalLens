@@ -62,3 +62,13 @@ Open the Vite URL printed in the frontend terminal (usually http://localhost:517
 ## Health endpoint
 
 `GET /api/health` returns `{"status":"ok"}`. The frontend calls `/api/health`; Vite forwards that request to the backend at `http://localhost:8000`.
+
+## Backend tests and search evaluation
+
+From the `backend` directory, activate the virtual environment and run:
+
+```powershell
+python -m pytest -v
+```
+
+The suite covers normalization, Hinglish and Devanagari handling, typo correction, API validation, and the mocked LLM paths. `backend/tests/eval_set.csv` contains 120 fixed query variations (10 for each curated topic). The ranker evaluation reports top-1 and top-3 accuracy and fails if top-3 falls below 90%. Current results: **96.7% top-1 (116/120)** and **100% top-3 (120/120)**. Keep the expected topic labels fixed when improving the knowledge base; use the test's worst-query report to choose new keywords, sample questions, or Hinglish mappings.
