@@ -10,19 +10,18 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, field_validator
 
+from app.llm.service import answer_question
 from app.nlp.ranker import TopicRanker, get_default_ranker
 
-HIGH_CONFIDENCE_THRESHOLD = 0.45
-LOW_CONFIDENCE_THRESHOLD = 0.25
 DISCLAIMER = "General information, not legal advice. Consult a qualified advocate for your case."
 QUERY_LOG_PATH = Path(__file__).resolve().parents[1] / "queries.log"
 
@@ -66,6 +65,8 @@ class AskResponse(BaseModel):
     related_questions: list[str]
     suggestions: list[str]
     disclaimer: str
+    source: Literal["curated", "ai", "fallback"]
+    ai_disclaimer: str | None = None
     message: str | None = None
 
 
@@ -75,6 +76,26 @@ class TopicSummary(BaseModel):
     id: str
     title: str
     category: str
+
+
+class FeedbackRequest(BaseModel):
+    """A simple, anonymous vote about an answer."""
+
+    query: str = Field(min_length=3, max_length=300)
+    source: Literal["curated", "ai"]
+    vote: Literal["up", "down"]
+
+    @field_validator("query", mode="before")
+    @classmethod
+    def strip_query(cls, value: Any) -> Any:
+        """Trim whitespace before validating feedback query length."""
+        return value.strip() if isinstance(value, str) else value
+
+
+class FeedbackResponse(BaseModel):
+    """Confirmation that feedback was saved locally."""
+
+    status: str
 
 
 def _redact_personal_data(query: str) -> str:
@@ -96,6 +117,23 @@ def _log_query(query: str) -> None:
     except OSError:
         # Logging should never make the legal-guidance endpoint unavailable.
         pass
+
+
+def _log_feedback(query: str, source: str, vote: str) -> bool:
+    """Append anonymous feedback with common direct identifiers redacted."""
+    feedback_path = Path(__file__).resolve().parents[1] / "feedback.log"
+    record = {
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "query": _redact_personal_data(query),
+        "source": source,
+        "vote": vote,
+    }
+    try:
+        with feedback_path.open("a", encoding="utf-8") as log_file:
+            log_file.write(json.dumps(record, ensure_ascii=False) + "\n")
+        return True
+    except OSError:
+        return False
 
 
 def _sample_questions(topics: list[dict[str, Any]], count: int = 6) -> list[str]:
@@ -169,60 +207,14 @@ def health() -> dict[str, str]:
 
 @app.post("/api/ask", response_model=AskResponse)
 def ask(payload: AskRequest, request: Request) -> AskResponse:
-    """Rank a question and return a verified answer or safe suggestions."""
+    """Return curated guidance or a safe AI answer for an out-of-scope topic."""
     _log_query(payload.query)
-    ranked = _get_ranker(request).rank(payload.query, limit=3)
-    if not ranked:
-        best: dict[str, Any] = {}
-        confidence = 0.0
-    else:
-        best = ranked[0]
-        confidence = float(best.get("score", 0.0))
-
-    corrected_query = best.get("corrected_query") if best.get("corrected") else None
-    if confidence >= HIGH_CONFIDENCE_THRESHOLD:
-        topic = best["topic"]
-        answer_data = topic.get("answer", {})
-        answer = CuratedAnswer(
-            summary=str(answer_data.get("summary", "")),
-            steps=list(answer_data.get("steps", [])),
-            documents=list(answer_data.get("documents", [])),
-            authority=str(answer_data.get("authority", "")),
-            warnings=list(answer_data.get("warnings", [])),
-        )
-        return AskResponse(
-            matched=True,
-            topic_id=str(topic.get("id", "")),
-            title=str(topic.get("title_en", "")),
-            confidence=confidence,
-            corrected_query=corrected_query,
-            answer=answer,
-            sources=list(topic.get("sources", [])),
-            related_questions=list(topic.get("sample_questions", []))[:3],
-            suggestions=[],
-            disclaimer=DISCLAIMER,
-        )
-
-    if confidence >= LOW_CONFIDENCE_THRESHOLD:
-        suggestions = [str(item["topic"].get("title_en", "")) for item in ranked]
-        message = "I could not confirm a matching topic. Did you mean one of these?"
-    else:
-        suggestions = _sample_questions(_get_ranker(request).knowledge_base)
-        message = "I could not understand that question. Try one of these common questions."
-
-    return AskResponse(
-        matched=False,
-        topic_id=None,
-        title=None,
-        confidence=confidence,
-        corrected_query=corrected_query,
-        answer=None,
-        sources=[],
-        related_questions=[],
-        suggestions=suggestions,
-        disclaimer=DISCLAIMER,
-        message=message,
+    result = answer_question(
+        payload.query,
+        ip_address=request.client.host if request.client else "unknown",
+        ranker=_get_ranker(request),
     )
+    return AskResponse(**result)
 
 
 @app.get("/api/suggestions", response_model=list[str])
@@ -244,3 +236,11 @@ def topics(request: Request) -> list[TopicSummary]:
             )
         )
     return summaries
+
+
+@app.post("/api/feedback", response_model=FeedbackResponse)
+def feedback(payload: FeedbackRequest) -> FeedbackResponse:
+    """Save an anonymous up/down vote for future quality improvements."""
+    if not _log_feedback(payload.query, payload.source, payload.vote):
+        raise HTTPException(status_code=503, detail="Feedback could not be saved right now.")
+    return FeedbackResponse(status="saved")

@@ -7,6 +7,10 @@ Legal Lens is a starter project for an online legal-guidance chat for Indian cit
 - Python 3.11 or newer
 - Node.js 18 or newer and npm
 
+## LLM fallback
+
+The app uses curated answers first. Questions without a strong curated match can use the backend LLM fallback. For local development without an API key, copy `backend/.env.example` to `backend/.env` and keep `MOCK_LLM=true`; this returns a clearly labelled canned response. To enable Anthropic, set `MOCK_LLM=false`, add `ANTHROPIC_API_KEY` and choose `LLM_MODEL` in `backend/.env`. Keep that file private and never put the key in frontend code. Real Anthropic requests may incur API charges. If the provider is unavailable, the API returns suggestions instead of an error page.
+
 ## Run on Windows
 
 From the project root, open two terminals.
