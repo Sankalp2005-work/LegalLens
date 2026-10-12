@@ -4,6 +4,7 @@ import AnswerCard from './components/AnswerCard.jsx'
 import Disclaimer from './components/Disclaimer.jsx'
 import HistorySidebar from './components/HistorySidebar.jsx'
 import SearchBox from './components/SearchBox.jsx'
+import useHistory from './hooks/useHistory.js'
 
 const DEFAULT_DISCLAIMER = 'General information, not legal advice. Consult a qualified advocate for your case.'
 
@@ -13,7 +14,7 @@ export default function App() {
   const [suggestions, setSuggestions] = useState([])
   const [result, setResult] = useState(null)
   const [submittedQuery, setSubmittedQuery] = useState('')
-  const [history, setHistory] = useState([])
+  const { history, addHistory, deleteHistory, clearHistory } = useHistory()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [historyOpen, setHistoryOpen] = useState(false)
@@ -36,15 +37,7 @@ export default function App() {
     try {
       const answer = await askQuestion(cleanQuery)
       setResult(answer)
-      setHistory((items) => [
-        {
-          id: `${Date.now()}-${cleanQuery}`,
-          query: cleanQuery,
-          title: answer.title,
-          time: new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }),
-        },
-        ...items.filter((item) => item.query.toLocaleLowerCase() !== cleanQuery.toLocaleLowerCase()),
-      ].slice(0, 20))
+      addHistory(cleanQuery, answer.title || cleanQuery)
     } catch (requestError) {
       setError(requestError.status === 422
         ? requestError.message
@@ -61,6 +54,8 @@ export default function App() {
         isOpen={historyOpen}
         onSelect={submitQuestion}
         onClose={() => setHistoryOpen(false)}
+        onDelete={deleteHistory}
+        onClear={clearHistory}
       />
 
       <main className="main-content">
@@ -80,7 +75,8 @@ export default function App() {
           query={query}
           onChange={setQuery}
           onSubmit={submitQuestion}
-          suggestions={suggestions}
+          sampleQuestions={suggestions}
+          history={history}
           loading={loading}
         />
 
