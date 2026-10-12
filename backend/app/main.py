@@ -3,13 +3,16 @@
 from __future__ import annotations
 
 import json
+import os
 import random
 import re
-from collections import defaultdict
+import time
+from collections import defaultdict, deque
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from pathlib import Path
+from threading import Lock
 from typing import Any, Literal
 
 from fastapi import FastAPI, HTTPException, Request
@@ -24,6 +27,10 @@ from app.nlp.ranker import TopicRanker, get_default_ranker
 
 DISCLAIMER = "General information, not legal advice. Consult a qualified advocate for your case."
 QUERY_LOG_PATH = Path(__file__).resolve().parents[1] / "queries.log"
+RATE_LIMIT_REQUESTS = 30
+RATE_LIMIT_WINDOW_SECONDS = 60
+_rate_limit_lock = Lock()
+_request_times: dict[str, deque[float]] = {}
 
 EMAIL_PATTERN = re.compile(r"\b[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}\b")
 PHONE_PATTERN = re.compile(r"(?<!\w)(?:\+?91[\s-]?)?[6-9](?:[\s-]?\d){9}(?!\w)")
@@ -175,9 +182,48 @@ async def lifespan(application: FastAPI) -> AsyncIterator[None]:
 
 app = FastAPI(title="Legal Lens API", version="0.1.0", lifespan=lifespan)
 
+frontend_origin = os.getenv("FRONTEND_ORIGIN", "http://localhost:5173").strip().rstrip("/")
+
+
+def _check_rate_limit(client_ip: str, now: float | None = None) -> tuple[bool, int]:
+    """Allow 30 API requests per IP in a rolling 60-second window."""
+    current_time = time.monotonic() if now is None else now
+    cutoff = current_time - RATE_LIMIT_WINDOW_SECONDS
+    with _rate_limit_lock:
+        # Prune stale clients as well as the current client's queue to bound memory use.
+        for ip, timestamps in list(_request_times.items()):
+            while timestamps and timestamps[0] <= cutoff:
+                timestamps.popleft()
+            if not timestamps:
+                del _request_times[ip]
+
+        timestamps = _request_times.setdefault(client_ip, deque())
+        if len(timestamps) >= RATE_LIMIT_REQUESTS:
+            retry_after = max(1, int(timestamps[0] + RATE_LIMIT_WINDOW_SECONDS - current_time + 0.999))
+            return False, retry_after
+        timestamps.append(current_time)
+        return True, 0
+
+
+@app.middleware("http")
+async def rate_limit_api_requests(request: Request, call_next):
+    """Limit API traffic by the client IP resolved by the ASGI server."""
+    if request.url.path.startswith("/api/"):
+        client_ip = request.client.host if request.client else "unknown"
+        allowed, retry_after = _check_rate_limit(client_ip)
+        if not allowed:
+            return JSONResponse(
+                status_code=429,
+                content={"detail": "Rate limit exceeded. Try again shortly."},
+                headers={"Retry-After": str(retry_after)},
+            )
+    return await call_next(request)
+
+
+# Keep CORS outermost so browser clients also receive CORS headers on 429 responses.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],
+    allow_origins=[frontend_origin] if frontend_origin else [],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
