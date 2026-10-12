@@ -1,9 +1,22 @@
-"""Small FastAPI entry point for the Legal Lens project skeleton."""
+"""FastAPI entry point; initialize the reusable topic ranker on startup."""
+
+from contextlib import asynccontextmanager
+from collections.abc import AsyncIterator
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-app = FastAPI(title="Legal Lens API", version="0.1.0")
+from app.nlp.ranker import get_default_ranker
+
+
+@asynccontextmanager
+async def lifespan(application: FastAPI) -> AsyncIterator[None]:
+    """Load the knowledge base and TF-IDF model once when the API starts."""
+    application.state.topic_ranker = get_default_ranker()
+    yield
+
+
+app = FastAPI(title="Legal Lens API", version="0.1.0", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,

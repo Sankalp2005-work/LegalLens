@@ -1,1 +1,1 @@
-"""Natural language processing modules are added in Phase 2."""
+"""Text normalisation, spelling correction and knowledge-base ranking."""

@@ -38,7 +38,7 @@
     "title_en": "Police took my motorcycle key after a helmet challan",
     "title_hi": "हेलमेट चालान के बाद पुलिस ने बाइक की चाबी ले ली",
     "keywords_en": ["helmet challan", "motorcycle key", "police took key", "bike key seized", "traffic stop", "traffic fine", "helmet fine"],
-    "keywords_hinglish": ["helmet nahi pehna", "bike ki chabi", "gaadi ki chaabi", "police ne chabi le li", "chalaan", "challan kata", "helmet challan"],
+    "keywords_hinglish": ["helmet nahi pehna", "bike ki chabi", "gaadi ki chaabi", "police ne chabi le li", "challan kata", "helmet challan"],
     "sample_questions": [
       "Police kept my motorcycle key after issuing a no-helmet challan. What should I do?",
       "Helmet nahi pehna tha aur police bike ki chabi le gayi, ab kya karun?",
@@ -198,7 +198,7 @@
     "category": "Traffic and Vehicles",
     "title_en": "Replacing a lost driving licence or registration certificate",
     "title_hi": "खोया हुआ ड्राइविंग लाइसेंस या आरसी दोबारा बनवाना",
-    "keywords_en": ["lost driving licence", "duplicate licence", "lost RC", "duplicate registration certificate", "vehicle documents", "Sarathi", "Vahan"],
+    "keywords_en": ["lost driving licence", "lost driving license", "duplicate licence", "lost RC", "duplicate registration certificate", "vehicle documents", "Sarathi", "Vahan"],
     "keywords_hinglish": ["licence kho gaya", "license gum", "RC kho gayi", "duplicate DL", "duplicate RC", "driving licence lost", "gaadi paper"],
     "sample_questions": [
       "How do I replace my lost driving licence or vehicle RC in Uttar Pradesh?",
