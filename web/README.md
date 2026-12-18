@@ -2,7 +2,7 @@
 
 The React client sends a public GitHub repository URL to FastAPI. A separate worker downloads a pinned archive, runs the [local scanner](../core/scanner.py) and renders both files. You can close the tab and reopen the scan URL in the same browser for up to 24 hours.
 
-For production, follow [Deploy to Render and Vercel](../docs/DEPLOYMENT.md). The Render service can also serve the frontend by itself.
+Follow [Deploy LegalLens on Render](../docs/DEPLOYMENT.md) to run the frontend, API, and worker together. On the free instance, reports can disappear before the 24-hour expiry when the service sleeps or restarts.
 
 ## Run locally
 

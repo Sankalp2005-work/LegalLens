@@ -1,57 +1,37 @@
-# Deploy LegalLens
+# Deploy LegalLens on Render
 
-Deploy Render first. The Vercel frontend forwards API requests to the Render address in [web/vercel.json](../web/vercel.json). If you want to host the frontend on Render, use that same address and skip the Vercel step.
+[LegalLens](https://legallens-zk78.onrender.com/) runs as a single Render web service. The [web Dockerfile](../api/Dockerfile) builds the React frontend and copies it into the Python image. FastAPI serves the site and the API from the same domain. The scan worker starts alongside FastAPI and shares its SQLite database.
 
-Before connecting either service, commit and push the current app to the branch you plan to deploy. Check that the remote contains `render.yaml`, `.dockerignore`, `api/`, `cli/`, `core/`, `docs/demo/`, `web/` (including the lockfile and `vercel.json`), `pyproject.toml`, and `README.md`. Keep local credentials, `.local/`, `.venv/`, and `node_modules/` out of Git.
+## Configure the web service
 
-## 1. Render backend and optional Render frontend
+For the existing deployment, open its settings in the [Render dashboard](https://dashboard.render.com/). For a new deployment, choose **New → Web Service** and connect the repository.
 
-In [Render](https://dashboard.render.com/), select **New → Blueprint**, connect the repository, select the branch, and use [render.yaml](../render.yaml) at the repository root. Review the plan and disk cost before applying the Blueprint.
-
-The Blueprint creates **one paid web service** with [2 GB of memory](https://render.com/docs/compute-plans) for the local MiniLM model and Chroma index. A [persistent disk](https://render.com/docs/disks) keeps SQLite jobs and reports across restarts. Reports still expire after 24 hours. The model is preloaded into the image at build time.
-
-For a manual setup, use **New → Web Service** with these same settings.
-
-| Render setting | Value |
+| Setting | Value |
 | --- | --- |
-| Name | `legallens-api` |
-| Root directory | Leave blank (repository root) |
+| Branch | `master` |
+| Root directory | Leave blank so the build can access the whole repository |
 | Runtime | Docker |
 | Dockerfile path | `./api/Dockerfile` |
-| Docker context | `.` |
-| Docker command | Leave blank. The image starts `python -m api` |
-| Instance | One `1c-2g` (Standard) |
-| Disk | `legallens-jobs`, 1 GB at `/var/data` |
-| Health check | `/api/health` |
-| Custom environment variables | None |
+| Docker build context | `.` |
+| Docker command | Leave blank to use `python -m api` |
+| Health check path | `/api/health` |
+| Instance | Free for a demo |
+| Persistent disk | None on Free |
+| Custom environment variables | None required |
 
-The [web Dockerfile](../api/Dockerfile) builds the frontend with Node 22, `npm ci`, and `npm run build` in `web/`. FastAPI serves the resulting `web/dist/` at the service root, including direct visits to `/sample` and `/scans/<id>`. The repository's top-level Dockerfile runs the CLI.
+The top-level [Dockerfile](../Dockerfile) runs the command-line scanner and expects a repository mounted at `/repo`. If the deployment log says that `/repo` is missing, change the service's Dockerfile path to `./api/Dockerfile` and redeploy.
 
-The web container listens on `0.0.0.0:$PORT` and uses `LEGALLENS_DATA=/var/data/jobs` and `LEGALLENS_CACHE=/opt/legallens/.local`. Render supplies `PORT` and `RENDER=true`. Keep the worker and API together on one instance because they share the same SQLite files and worker lock. No separate worker service, database, or model API key is required.
+The web image listens on `0.0.0.0:$PORT` and includes the MiniLM model and Chroma index. Keep one instance so the API and worker can access the same jobs. The frontend uses relative `/api/` paths.
 
-Open `/api/health` on the assigned Render URL and confirm it returns `{"status":"ok"}`. Copy the HTTPS origin shown by Render, including any generated suffix.
+## Report storage
 
-## 2. Vercel frontend
+On [Render Free](https://render.com/docs/free), the service sleeps after 15 minutes without traffic. The first visit after that can take about a minute. Sleep, restarts, and redeploys clear the local job database. Download reports you need to keep as soon as they are ready.
 
-In [Vercel](https://vercel.com/new), import the same repository. Set **Root Directory** to `web` so Vercel finds [vercel.json](../web/vercel.json). The file includes the Vite build settings and a static API destination.
+The optional [Blueprint](../render.yaml) provisions **paid** compute and a 1 GB [persistent disk](https://render.com/docs/disks) at `/var/data`. For an existing service, upgrade the instance and attach the disk at that path if you need persistence. Jobs live under `/var/data/jobs` and expire after 24 hours even with persistent storage.
 
-| Vercel setting | Value |
-| --- | --- |
-| Root directory | `web` |
-| Framework preset | Vite |
-| Node.js | 22.x |
-| Install command | `npm ci` |
-| Build command | `npm run build` |
-| Output directory | `dist` |
-| Environment variables | None required |
+## Verify a deployment
 
-Production and preview deployments share `https://legallens-zk78.onrender.com`. If your Render address differs, change the hostname in the first rewrite's `destination`, keep the `/api/:path*` suffix, and push the change before deploying.
-
-The [Vercel rewrites](https://vercel.com/docs/routing/rewrites) proxy `/api/*` to Render with the same path and serve `index.html` for both frontend routes. This keeps the HttpOnly session cookie on the site that submitted the job. Open a report on the same hostname and in the same browser that submitted it. Switching between the Render and Vercel URLs starts a different session.
-
-## 3. Verify the deployment
-
-1. Open `/api/health` on each deployed hostname. Expect JSON. If Vercel serves HTML, check the project root and rewrites.
-2. Load `/sample` directly, refresh, and download both files.
-3. Submit a small public repository such as `https://github.com/chalk/ansi-styles`. Refresh the scan page, wait for completion, and download the report and notices.
-4. Check the same scan URL in a private window. The report should be inaccessible there.
+1. Open [the health endpoint](https://legallens-zk78.onrender.com/api/health) and confirm it returns `{"status":"ok"}`.
+2. Refresh [the sample report](https://legallens-zk78.onrender.com/sample) and download both files.
+3. Submit a small public repository such as `https://github.com/chalk/ansi-styles`. Refresh the scan page in the same browser and verify that the report and notices download.
+4. Open that scan URL in a private window. The report should be inaccessible without the original session cookie.

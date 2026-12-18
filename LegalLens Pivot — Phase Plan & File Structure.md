@@ -164,7 +164,7 @@ LegalLens/
 
 ### Phase 8 — Documentation, Final Report & Submission (Week 16)
 
-- Rewrite `README.md` end to end (architecture diagram, CLI usage, GitHub Action usage — none of the old Render/Vercel/Railway web-deploy instructions apply).
+- Rewrite `README.md` end to end with the architecture diagram, CLI usage, and GitHub Action usage. Remove obsolete web deployment instructions.
 - Rewrite `docs/LIMITATIONS_AND_ETHICS.md` to state plainly that the tool gives no formal legal advice or indemnification and performs no dynamic runtime penetration testing (per the synopsis’s explicit Out-of-Scope line).
 - Finalize the project report and demo.
 
