@@ -1,8 +1,8 @@
 # Deploy LegalLens
 
-Deploy Render first. Its HTTPS address is the only value you need to supply to Vercel. If you want to host the frontend on Render, use that same address and skip the Vercel step.
+Deploy Render first. The Vercel frontend forwards API requests to the Render address in [web/vercel.json](../web/vercel.json). If you want to host the frontend on Render, use that same address and skip the Vercel step.
 
-Before connecting either service, commit and push the current app to the branch you plan to deploy. Check that the remote contains `render.yaml`, `.dockerignore`, `api/`, `cli/`, `core/`, `docs/demo/`, `web/` (including the lockfile and `vercel.ts`), `pyproject.toml`, and `README.md`. Keep local credentials, `.local/`, `.venv/`, and `node_modules/` out of Git.
+Before connecting either service, commit and push the current app to the branch you plan to deploy. Check that the remote contains `render.yaml`, `.dockerignore`, `api/`, `cli/`, `core/`, `docs/demo/`, `web/` (including the lockfile and `vercel.json`), `pyproject.toml`, and `README.md`. Keep local credentials, `.local/`, `.venv/`, and `node_modules/` out of Git.
 
 ## 1. Render backend and optional Render frontend
 
@@ -33,7 +33,7 @@ Open `/api/health` on the assigned Render URL and confirm it returns `{"status":
 
 ## 2. Vercel frontend
 
-In [Vercel](https://vercel.com/new), import the same repository. Set **Root Directory** to `web` so Vercel finds [vercel.ts](../web/vercel.ts). Set the environment variable before the first build.
+In [Vercel](https://vercel.com/new), import the same repository. Set **Root Directory** to `web` so Vercel finds [vercel.json](../web/vercel.json). The file includes the Vite build settings and a static API destination.
 
 | Vercel setting | Value |
 | --- | --- |
@@ -43,11 +43,9 @@ In [Vercel](https://vercel.com/new), import the same repository. Set **Root Dire
 | Install command | `npm ci` |
 | Build command | `npm run build` |
 | Output directory | `dist` |
-| Environment variable | `LEGALLENS_API_ORIGIN` |
-| Value | Your actual Render HTTPS origin, e.g. `https://legallens-api-abc1.onrender.com` |
-| Environments | Production and Preview if you use preview builds |
+| Environment variables | None required |
 
-Use the origin alone, without `/api`, credentials, or a query string. Redeploy Vercel after changing the variable. If previews use the production origin, they share its scan queue.
+Production and preview deployments share `https://legallens-zk78.onrender.com`. If your Render address differs, change the hostname in the first rewrite's `destination`, keep the `/api/:path*` suffix, and push the change before deploying.
 
 The [Vercel rewrites](https://vercel.com/docs/routing/rewrites) proxy `/api/*` to Render with the same path and serve `index.html` for both frontend routes. This keeps the HttpOnly session cookie on the site that submitted the job. Open a report on the same hostname and in the same browser that submitted it. Switching between the Render and Vercel URLs starts a different session.
 
