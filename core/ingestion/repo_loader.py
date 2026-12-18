@@ -5,7 +5,7 @@ from collections.abc import Iterator
 from pathlib import Path
 from stat import FILE_ATTRIBUTE_REPARSE_POINT
 
-_EXCLUDED = {
+EXCLUDED_DIRECTORIES = {
     ".git",
     ".hg",
     ".svn",
@@ -44,7 +44,8 @@ def iter_files(root: Path | str) -> Iterator[Path]:
     for parent, directories, files in os.walk(directory, onerror=_raise):
         base = Path(parent)
         directories[:] = sorted(
-            name for name in directories if name not in _EXCLUDED and not is_link(base / name)
+            name for name in directories
+            if name not in EXCLUDED_DIRECTORIES and not is_link(base / name)
         )
         for name in sorted(files):
             path = base / name

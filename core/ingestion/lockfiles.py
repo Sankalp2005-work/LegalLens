@@ -178,6 +178,7 @@ _LOCKS = {
     "Cargo.toml": (("Cargo.lock",), _locked_packages),
     "go.mod": (("go-mod-graph.txt",), _go),
 }
+LOCKFILE_NAMES = frozenset(name for names, _ in _LOCKS.values() for name in names)
 
 
 def resolve_dependencies(graph: DependencyGraph) -> None:

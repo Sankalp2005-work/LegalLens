@@ -1,6 +1,6 @@
 # LegalLens web scanner
 
-The React client sends a public GitHub repository URL to FastAPI. A separate worker downloads a pinned archive, runs the [local scanner](../core/scanner.py) and renders both files. You can close the tab and reopen the scan URL in the same browser for up to 24 hours.
+The React client sends a public GitHub repository URL to FastAPI. A separate worker fetches files from one pinned commit, runs the [local scanner](../core/scanner.py) and renders both files. You can close the tab and reopen the scan URL in the same browser for up to 24 hours.
 
 Follow the [Vercel and Render setup guide](../docs/DEPLOYMENT.md) to deploy this directory to Vercel and the API and worker to Render. On Render Free, reports disappear when the service sleeps, restarts or redeploys.
 
@@ -35,9 +35,13 @@ Preloading downloads MiniLM once and indexes the bundled references under `.loca
 | Submissions | 5 per minute per client or session |
 | Jobs | 12 active or queued, one running at a time |
 | Runtime | 180 seconds per attempt |
-| Repository | 25 MiB download, 100 MiB expanded, 8 MiB per file, 5,000 entries |
+| GitHub file list | 4 MiB, up to 5,000 entries |
+| Scan inputs | 25 MiB download, 100 MiB expanded, 8 MiB per file |
+| Individual downloads | Up to 128 files, four requests at a time |
 
-The fetcher resolves the default branch and checks the exact GitHub archive redirect. Links, unsafe paths, and special files cause a failed job. The worker closes its HTTP client before extraction. The analysis child blocks Python socket connections and adds a syscall filter on Linux. Windows development uses the Python guard only. These controls do not provide a full operating-system sandbox.
+The worker checks the default branch's file list before downloading the repository. For ordinary projects it verifies the GitHub archive redirect and downloads a ZIP. If large assets push the project above 25 MiB or an individual file above 8 MiB, the worker can fetch only supported sources, manifests, lockfiles and potential pip includes (`.txt` and `.in`). It verifies each file against its Git blob ID. This lets a project with large audio or video files fit the same scan budget.
+
+If the selection exceeds 128 files or 25 MiB, the worker tries the normal compressed ZIP within the same limits. For larger projects, run the [CLI](../README.md#review-a-project) on a local checkout. Links, unsafe paths, special files and truncated file lists cause a failed job. The worker closes its HTTP client before extraction. The analysis child blocks Python socket connections and adds a syscall filter on Linux. Windows development uses the Python guard only. These controls do not provide a full operating-system sandbox.
 
 ## Verify changes
 

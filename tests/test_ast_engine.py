@@ -151,6 +151,21 @@ def test_syntax_error_is_visible_and_valid_nodes_are_preserved():
     assert parsed.calls[0].name == "console.log"
 
 
+@pytest.mark.parametrize("name", ["widget.jsx", "widget.tsx"])
+def test_plain_ampersand_in_jsx_text_preserves_expressions_and_positions(name):
+    source = (
+        "const email = user.email;\n"
+        "const label = <div>Drag & drop or <span>browse</span></div>;\n"
+        "const other = <p>Read & write {enabled && console.log(email)}</p>;"
+    )
+    parsed = parse_source(source, name)
+    assert not parsed.has_errors
+    call, = parsed.calls
+    assert (call.name, call.line, call.offset) == ("console.log", 3, source.index(")}</p>") + 1)
+    assert parse_source("const x = <p>Drag & drop {flag & }</p>;", name).has_errors
+    assert parse_source("const x = <p>Drag & drop</p>; const y = ;", name).has_errors
+
+
 def test_qualified_import_and_lambda_parameter():
     parsed = parse_source(
         "import urllib.request\nsend = lambda email: urllib.request.urlopen(email)", "api.py"

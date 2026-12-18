@@ -10,7 +10,7 @@ from urllib.parse import urlsplit
 import tree_sitter_javascript
 import tree_sitter_python
 import tree_sitter_typescript
-from tree_sitter import Language, Node, Parser
+from tree_sitter import Language, Node, Parser, Tree
 
 from core.ingestion.repo_loader import iter_files, read_file
 
@@ -303,6 +303,28 @@ def _record_call(result: ParsedFile, node: Node, scope: int) -> None:
             result.imports.append(Import(_text(argument)[1:-1], line, alias, scope=scope))
 
 
+def _retry_jsx_text(parser: Parser, tree: Tree, raw: bytes) -> Tree:
+    """Tree-sitter can treat plain JSX text like 'Drag & drop' as a broken entity."""
+    pending = [tree.root_node]
+    adjusted = bytearray(raw)
+    while pending:
+        node = pending.pop()
+        pos = node.start_byte
+        if (
+            node.is_error and node.parent and node.parent.type == "jsx_element"
+            and raw[pos:pos + 1] == b"&" and raw[pos + 1:pos + 2].isspace()
+        ):
+            # Preserve byte offsets and line numbers. Never change JS expressions.
+            adjusted[pos] = ord(" ")
+        else:
+            pending.extend(child for child in node.children if child.has_error)
+    if adjusted != raw:
+        retry = parser.parse(bytes(adjusted))
+        if not retry.root_node.has_error:
+            return retry
+    return tree
+
+
 def parse_source(source: str | bytes, path: str | Path) -> ParsedFile:
     """Infer the grammar from the path. Lines are one-based, offsets are UTF-8 bytes."""
     path = Path(path)
@@ -310,7 +332,10 @@ def parse_source(source: str | bytes, path: str | Path) -> ParsedFile:
     if not grammar:
         raise ValueError(f"Unsupported source extension: {path.suffix}")
     raw = source.encode("utf-8") if isinstance(source, str) else source
-    tree = Parser(_language(grammar)).parse(raw)
+    parser = Parser(_language(grammar))
+    tree = parser.parse(raw)
+    if tree.root_node.has_error and grammar in {"javascript", "tsx"} and b"&" in raw:
+        tree = _retry_jsx_text(parser, tree, raw)
     result = ParsedFile(
         path, "typescript" if grammar == "tsx" else grammar, tree.root_node.has_error
     )
