@@ -50,9 +50,9 @@ function Downloads({ id }: {id?: string}) {
   async function download(file: string) {
     setError("");
     try {
-      const path = id ? "scans/" + encodeURIComponent(id) : "sample";
-      const response = await fetch(`/api/${path}/artifacts/${file}`, {signal: AbortSignal.timeout(20000)});
-      if (!response.ok) throw new Error();
+      const path = id ? `/api/scans/${encodeURIComponent(id)}/artifacts` : "/demo";
+      const response = await fetch(`${path}/${file}`, {signal: AbortSignal.timeout(20000)});
+      if (!response.ok || response.headers.get("content-type")?.includes("text/html")) throw new Error();
       const link = document.createElement("a");
       link.href = URL.createObjectURL(await response.blob());
       link.download = file;
@@ -105,7 +105,7 @@ export function Report({ data, job, id }: {data: ReportData; job?: Job; id?: str
       <Coverage heading="Incomplete checks" items={data.errors}/>
       <Coverage heading="Coverage limits" items={data.warnings}/>
       <Downloads id={id}/>
-      {job && <small>Available in this browser until {new Date(job.expires * 1000).toLocaleString()}.</small>}
+      {job && <small>Download now. This report expires on {new Date(job.expires * 1000).toLocaleString()} or sooner if the scanner sleeps or restarts.</small>}
     </section>
     {data.findings.length > 0 && <section aria-label="Findings">
       <div className="filters" role="group" aria-label="Filter findings">

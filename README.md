@@ -5,7 +5,7 @@ data flows, credential logging and selected API terms. Each reported item links
 a file and line to a verified reference passage and suggests what to check.
 A reviewer decides whether action is needed.
 
-[Demo report](docs/demo/RELEASE_GATE.md) · [Notice inventory](docs/demo/NOTICES.txt) ·
+[Demo report](web/public/demo/RELEASE_GATE.md) · [Notice inventory](web/public/demo/NOTICES.txt) ·
 [Evaluation](docs/FINAL_REPORT.md) · [Scope and limitations](docs/LIMITATIONS_AND_ETHICS.md)
 
 ## Web scanner
@@ -15,6 +15,9 @@ public GitHub repository. Paste a link, follow the scan, and inspect findings
 or download both files. The Python worker uses local mode with GDPR references.
 The sample report works without starting a scan.
 
+Follow the [deployment guide](docs/DEPLOYMENT.md) to host the frontend on
+Vercel and the Python API and worker on Render.
+
 After setting up the Python environment below, run these commands from the
 project root with Node.js 22.12 or newer installed.
 
@@ -22,11 +25,12 @@ project root with Node.js 22.12 or newer installed.
 python -m pip install -r api/requirements.txt
 python -m core.knowledge_base.ingest_to_vectorstore
 npm ci --prefix web
-npm run build --prefix web
 python -m api
 ```
 
-Open [LegalLens](http://127.0.0.1:8000/) or its [sample report](http://127.0.0.1:8000/sample).
+Leave the API running on port 8000. In another terminal at the repository root,
+run `npm run dev --prefix web`. Open [LegalLens](http://localhost:5173/) or
+its [sample report](http://localhost:5173/sample).
 The CLI and GitHub Action run independently of the website.
 
 ## First scan
@@ -159,7 +163,7 @@ a required status check in repository settings if merges should depend on the jo
 ## Container and tests
 
 ```sh
-docker build -t legallens .
+docker build -f cli/Dockerfile -t legallens .
 mkdir -p reports
 docker run --rm --network none -v "$PWD/tests/fixtures/demo:/repo:ro" -v "$PWD/reports:/reports" legallens
 python -m pytest -q

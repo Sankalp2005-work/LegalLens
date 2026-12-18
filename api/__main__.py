@@ -1,17 +1,15 @@
-"""Start the worker and same-origin server on one host."""
+"""Start the scan worker and HTTP API on one host."""
 
 import multiprocessing
 import os
 
 import uvicorn
 
-from .main import DIST, app
+from .main import app
 from .worker import main as consume
 
 
 def main():
-    if not (DIST / "index.html").is_file():
-        raise SystemExit("Build the site first with npm run build --prefix web")
     context = multiprocessing.get_context("spawn")
     ready = context.Event()
     stop = context.Event()

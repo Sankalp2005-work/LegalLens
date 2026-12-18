@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowUpRight, Check, Clock3, FileCode2, GitBranch, Globe2, LoaderCircle, LockKeyhole, Search, ShieldCheck, UserRoundCheck } from "lucide-react";
-import { request, ApiError } from "./api";
+import { request, ApiError, waitForScanner } from "./api";
 import { Contours } from "./Contours";
 import sample from "./sample.json";
 
@@ -50,6 +50,7 @@ function RepositoryForm() {
     setPending(true);
     setError("");
     try {
+      await waitForScanner();
       const { id } = await request<{id: string}>("", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -76,9 +77,10 @@ function RepositoryForm() {
       <kbd aria-hidden="true">/</kbd>
     </div>
     <div role="alert" id="form-error">{error}</div>
+    {pending && <p role="status">Connecting to the scanner. After inactivity this can take about a minute.</p>}
     <div id="form-notes" className="form-notes">
       <span><Globe2/> Public repos</span><span><GitBranch/> Default branch</span>
-      <span><UserRoundCheck/> No sign-in</span><span><Clock3/> Reports saved for 24h</span>
+      <span><UserRoundCheck/> No sign-in</span><span><Clock3/> Reports last up to 24h</span>
     </div>
   </form>;
 }

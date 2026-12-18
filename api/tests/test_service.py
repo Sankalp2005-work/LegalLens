@@ -38,6 +38,13 @@ def test_health_tracks_managed_worker(app):
         assert client.get("/api/health").status_code == 503
 
 
+def test_backend_has_no_frontend_routes(app):
+    with TestClient(app) as client:
+        for path in ("/", "/sample", "/scans/example", "/assets/main.js"):
+            assert client.get(path).status_code == 404
+        assert all(route.path.startswith("/api/") for route in app.routes)
+
+
 def test_render_terminates_https_before_the_app(app, monkeypatch):
     monkeypatch.setenv("RENDER", "true")
     with TestClient(app) as client:

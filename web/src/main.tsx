@@ -14,7 +14,7 @@ import type { ReportData } from "./api";
 const steps = [
   [Github, "Paste a public GitHub link", "We pin the default branch to a specific commit so each finding links to the code we checked."],
   [ScanLine, "Follow the scan", "LegalLens reads supported source files and dependency manifests on the server. It never runs your code."],
-  [ListChecks, "Review the evidence", "See the affected lines, citations and suggested actions. Download your report and notices within 24 hours."],
+  [ListChecks, "Review the evidence", "See the affected lines, citations and suggested actions. Download both files when ready. Reports disappear when the scanner sleeps or restarts."],
 ] as const;
 
 function Header() {

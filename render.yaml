@@ -3,13 +3,11 @@ services:
   - type: web
     name: legallens-api
     runtime: docker
+    plan: free
+    branch: master
     dockerfilePath: ./api/Dockerfile
     dockerContext: .
     healthCheckPath: /api/health
-    # Paid compute and disk. One API and worker share a single SQLite database.
-    plan: 1c-2g
-    numInstances: 1
-    disk:
-      name: legallens-jobs
-      mountPath: /var/data
-      sizeGB: 1
+    buildFilter:
+      ignoredPaths:
+        - web/**

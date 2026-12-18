@@ -2,7 +2,7 @@
 
 The React client sends a public GitHub repository URL to FastAPI. A separate worker downloads a pinned archive, runs the [local scanner](../core/scanner.py) and renders both files. You can close the tab and reopen the scan URL in the same browser for up to 24 hours.
 
-Follow [Deploy LegalLens on Render](../docs/DEPLOYMENT.md) to run the frontend, API, and worker together. On the free instance, reports can disappear before the 24-hour expiry when the service sleeps or restarts.
+Follow the [Vercel and Render setup guide](../docs/DEPLOYMENT.md) to deploy this directory to Vercel and the API and worker to Render. On Render Free, reports disappear when the service sleeps, restarts or redeploys.
 
 ## Run locally
 
@@ -12,15 +12,14 @@ Start at the repository root with Python 3.11 and Node.js 22.12 or newer. Create
 python -m pip install -e ".[test]" -r api/requirements.txt
 python -m core.knowledge_base.ingest_to_vectorstore
 npm ci --prefix web
-npm run build --prefix web
 python -m api
 ```
 
-Open [the scanner](http://127.0.0.1:8000/), press `/` to focus the search bar, and paste a repository root such as `https://github.com/chalk/ansi-styles`. Press Enter or select the magnifying glass to scan. The [sample report](http://127.0.0.1:8000/sample) uses the [demo fixture](../tests/fixtures/demo) and the [checked-in downloads](../docs/demo/).
+In a second terminal at the repository root, run `npm run dev --prefix web`. Vite forwards `/api` to `http://127.0.0.1:8000`. The production build uses the equivalent Render rewrite in [vercel.json](vercel.json).
+
+Open [the scanner](http://localhost:5173/), press `/` to focus the search bar, and paste a repository root such as `https://github.com/chalk/ansi-styles`. Press Enter or select the magnifying glass to scan. The [sample report](http://localhost:5173/sample) and [downloads](public/demo/) work with just Vite running.
 
 Preloading downloads MiniLM once and indexes the bundled references under `.local`. Keep that directory outside any untrusted checkout. The worker runs local mode with GDPR references and needs no API keys. GitHub access is unauthenticated. Rate limits and repository visibility can prevent a scan.
-
-For UI development keep the API running and run `npm run dev --prefix web` in a second terminal. Vite proxies `/api` to the local service. Rebuild before using the compiled version on port 8000.
 
 ## What gets stored
 
@@ -54,8 +53,8 @@ To use an installed Chrome instead, set `PLAYWRIGHT_CHANNEL=chrome` before runni
 
 For a live smoke test, submit a small public project, refresh during the scan, and download both files. Use the linked commit to obtain the same source snapshot and run `legallens scan PATH --local --cache-dir .local -o .local/comparison`. Check the outcome, warnings, and downloads against that directory. An unsupported repository should return **INCOMPLETE**. A fetch failure should show a retry message without a report.
 
-## Single-host operation
+## API and worker
 
-Build the client before starting the server. To manage the two processes separately, run `python -m uvicorn api.main:app --host 127.0.0.1 --port 8000 --no-access-log` and `python -m api.worker` from the project root. Both use `LEGALLENS_DATA` for job state and the worker uses `LEGALLENS_CACHE` for a preloaded reference cache. Use dedicated writable directories on local disk and a single worker per queue.
+`python -m api` starts both backend processes. Both use `LEGALLENS_DATA` for job state and the worker uses `LEGALLENS_CACHE` for a preloaded reference cache. Use dedicated writable directories on local disk and a single worker per queue.
 
-For public hosting, place the service behind HTTPS, restrict forwarded headers to the trusted proxy, enforce resource limits, and isolate the worker in an unprivileged environment without credentials. Monitor worker availability and disk space. To roll back, drain the queue, stop both web processes, restore the previous API and matching compiled client, and restart both. The CLI and GitHub Action have independent entry points.
+For public hosting, place the service behind HTTPS, restrict forwarded headers to the trusted proxy, enforce resource limits, and isolate the worker in an unprivileged environment without credentials. Monitor worker availability and disk space. The CLI and GitHub Action have independent entry points.

@@ -38,6 +38,28 @@ export class ApiError extends Error {
   }
 }
 
+// A sleeping Render instance can take about a minute to start. Retry only
+// the read-only health check, never a POST that might already have queued a job.
+export async function waitForScanner() {
+  const deadline = AbortSignal.timeout(120_000);
+  while (!deadline.aborted) {
+    try {
+      const response = await fetch("/api/health", {
+        headers: { Accept: "application/json" },
+        cache: "no-store",
+        signal: AbortSignal.any([deadline, AbortSignal.timeout(15_000)]),
+      });
+      if (response.ok && (await response.json()).status === "ok") return;
+      if (response.status < 500) break;
+    } catch {
+      // A proxy may return a loading page or reset the connection during startup.
+      if (deadline.aborted || !navigator.onLine) break;
+    }
+    await new Promise(resolve => setTimeout(resolve, 3000));
+  }
+  throw new ApiError("Could not reach the scanner. Try again in a moment.", 503);
+}
+
 export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch("/api/scans" + path, {
     signal: AbortSignal.timeout(15000),

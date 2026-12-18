@@ -10,7 +10,7 @@ them without executing the example calls.
 legallens scan tests/fixtures/demo --local --cache-dir .local -o .local/demo
 ```
 
-Expect exit code **1**. Open the [saved release gate](demo/RELEASE_GATE.md)
+Expect exit code **1**. Open the [saved release gate](../web/public/demo/RELEASE_GATE.md)
 and compare the observations with the source.
 
 | Evidence | What to check |
@@ -19,7 +19,7 @@ and compare the observations with the source.
 | [package-lock.json, line 18](../tests/fixtures/demo/package-lock.json#L18) | Follow the MIT widget to its AGPL dependency. Verify modifications, network access and applicable source obligations. |
 | [service.py, lines 4–6](../tests/fixtures/demo/service.py#L4-L6) | The token passes through an alias into a logger. Remove the logged value and evaluate whether it identifies a person. |
 
-The [notice inventory](demo/NOTICES.txt) lists both packages and reference
+The [notice inventory](../web/public/demo/NOTICES.txt) lists both packages and reference
 texts. Confirm attribution and notice obligations with the upstream artifacts.
 
 ## 2. Compare the controls

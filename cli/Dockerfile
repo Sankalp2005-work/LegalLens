@@ -1,3 +1,4 @@
+# Standalone CLI scanner. Build with the repository root as the context.
 FROM python:3.11-slim
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 LEGALLENS_CACHE=/opt/legallens/.local
 WORKDIR /opt/legallens

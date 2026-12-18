@@ -24,6 +24,12 @@ test("mobile sample, keyboard navigation and filters work without a scan", async
   await page.getByRole("button", { name:"License (1)" }).click();
   await expect(page.getByText("node_modules/network-helper")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+  await page.reload();
+  for (const [button, name] of [["report","RELEASE_GATE.md"], ["notices","NOTICES.txt"]]) {
+    const downloading = page.waitForEvent("download");
+    await page.getByRole("button", {name: "Download " + button}).click();
+    expect((await downloading).suggestedFilename()).toBe(name);
+  }
   expect(requests).toEqual([]);
 });
 
@@ -41,6 +47,10 @@ test("slash focuses the repository field and still works inside URLs", async ({p
 test("correct an invalid link, submit once, refresh and download", async ({page}) => {
   const bodies: unknown[] = [];
   let complete = false;
+  let checks = 0;
+  await page.route("**/api/health", route => ++checks === 1
+    ? route.fulfill({contentType: "text/html", body: "<p>Starting up</p>"})
+    : route.fulfill({json: {status: "ok"}}));
   await page.route("**/api/scans", async route => {
     bodies.push(route.request().postDataJSON());
     await route.fulfill({status: 202, json: {id: "once"}});
@@ -63,7 +73,11 @@ test("correct an invalid link, submit once, refresh and download", async ({page}
   }
   await field.fill("https://github.com/owner/project.git/");
   await field.press("Enter");
-  await expect(page.locator('[aria-current="step"]')).toContainText("Checking code");
+  await expect(page.getByRole("status")).toContainText("about a minute");
+  await expect(page.getByRole("button", {name: "Submitting"})).toBeDisabled();
+  expect(bodies).toEqual([]);
+  await expect(page.locator('[aria-current="step"]')).toContainText("Checking code", {timeout: 10000});
+  expect(checks).toBe(2);
   complete = true;
   await page.reload();
   await expect(page.getByRole("link", {name: "maps.ts:2"})).toHaveAttribute("href",
@@ -96,6 +110,7 @@ test("retry a dropped connection and preserve partial findings and warnings", as
 });
 
 test("busy service, failed job and expired session have distinct recovery messages", async ({page}) => {
+  await page.route("**/api/health", route => route.fulfill({json: {status: "ok"}}));
   await page.route("**/api/scans", route => route.fulfill({status:429, json:{detail:"Queue is busy."}}));
   await page.goto("/");
   const field = page.getByLabel("GitHub repository URL");

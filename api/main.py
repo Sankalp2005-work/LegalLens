@@ -1,4 +1,4 @@
-"""Same-origin API and compiled React app. Start with uvicorn api.main:app."""
+"""LegalLens scan API. Start with python -m api to include the worker."""
 
 import asyncio
 import hashlib
@@ -9,15 +9,12 @@ import secrets
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request, Response
-from fastapi.responses import FileResponse
-from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from .jobs import DATA, RETENTION, ROOT, Busy, Jobs
+from .jobs import DATA, RETENTION, Busy, Jobs
 from .reports import ARTIFACTS
 from .repository import parse_repository
 
-DIST = ROOT / "web" / "dist"
 COOKIE = "legallens_session"
 
 
@@ -113,21 +110,6 @@ def create_app(data: Path = DATA) -> FastAPI:
         return Response(files[name].replace("\n", os.linesep), media_type="text/plain", headers={
             "Content-Disposition": f'attachment; filename="{name}"',
         })
-
-    @app.get("/api/sample/artifacts/{name}")
-    def sample(name: str):
-        if name not in ARTIFACTS:
-            raise HTTPException(404)
-        return FileResponse(ROOT / "docs" / "demo" / name, filename=name, media_type="text/plain")
-
-    if (DIST / "assets").is_dir():
-        app.mount("/assets", StaticFiles(directory=DIST / "assets"), name="assets")
-
-    @app.get("/")
-    @app.get("/sample")
-    @app.get("/scans/{job_id}")
-    def index():
-        return FileResponse(DIST / "index.html")
 
     return app
 

@@ -9,8 +9,8 @@ venv/
 .mypy_cache/
 RELEASE_GATE.md
 NOTICES.txt
-!docs/demo/RELEASE_GATE.md
-!docs/demo/NOTICES.txt
+!web/public/demo/RELEASE_GATE.md
+!web/public/demo/NOTICES.txt
 *.egg-info/
 build/
 dist/
@@ -19,6 +19,7 @@ dist/
 /.local/
 node_modules/
 .vite/
+.vercel/
 /web/test-results/
 /web/playwright-report/
 

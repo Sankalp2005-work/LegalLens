@@ -24,7 +24,7 @@ static analysis and evaluates review items against labeled source locations.
 | 3. Reference corpus | 17 SPDX texts, 9 privacy excerpts and 8 API terms excerpts, stored as 685 citable passages |
 | 4. Reasoning | Three analyzers, local vector search constrained by authority and effective date, optional structured Anthropic proposals |
 | 5. Verification | File digests, line checks, repeat parsing, citation matching, model vetoes and a local verification path |
-| 6. Delivery | Click CLI, [composite action](../action.yml), [workflow](../.github/workflows/legallens-ci.yml), Dockerfile and both reports |
+| 6. Delivery | Click CLI, [composite action](../action.yml), [workflow](../.github/workflows/legallens-ci.yml), [CLI Dockerfile](../cli/Dockerfile) and both reports |
 | 7. Evaluation | Nine small repositories, hand-labeled expectations, recorded before and after measurements |
 | 8. Handoff | Installation and architecture in the [README](../README.md), [limitations](LIMITATIONS_AND_ETHICS.md), demo and this report |
 

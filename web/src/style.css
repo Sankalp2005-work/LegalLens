@@ -127,7 +127,7 @@ dialog::backdrop { background: #09282570; backdrop-filter: blur(4px); }
   display: grid; place-items: center; color: #9aa49f; font: 800 14px "DM Sans Variable", sans-serif;
 }
 #form-error, .report [role=alert] { color: var(--error); font-size: 14px; }
-#form-error:not(:empty) { margin-top: 14px; }
+#form-error:not(:empty), .lookup [role=status] { margin-top: 14px; font-size: 14px; }
 .form-notes { margin-top: 23px; display: flex; justify-content: center; gap: 24px; color: var(--muted); font-size: 13px; font-weight: 500; }
 .form-notes span { display: inline-flex; align-items: center; gap: 7px; }
 .form-notes svg { color: var(--teal); stroke-width: 1.75; }
