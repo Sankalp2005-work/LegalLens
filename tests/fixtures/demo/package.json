@@ -1,0 +1,6 @@
+{
+  "name": "demo",
+  "dependencies": {
+    "sample-widget": "1.0.0"
+  }
+}

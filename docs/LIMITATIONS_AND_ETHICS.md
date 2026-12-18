@@ -1,21 +1,71 @@
-# Legal Lens: Limitations and Ethics
+# Limitations and responsible use
 
-Legal Lens is a student demonstration that explains selected Indian legal procedures in plain language. It is not a law firm, legal-aid provider or substitute for advice from a qualified advocate. The interface repeats this disclaimer because a clear answer can still be incomplete or wrong for a person's facts.
+LegalLens is a static review aid. It provides **no formal legal advice or
+indemnification** and performs **no dynamic runtime penetration testing**.
+A reported item means a code pattern and a source passage warrant review.
+Neither a passing scan nor a high similarity score establishes compliance.
 
-## Coverage and accuracy
+## What the scanner can miss
 
-The curated knowledge base covers only a small set of topics. A low-confidence question may receive a mock response or an AI-generated response, both of which can be incomplete or inaccurate. A high-confidence match can also be wrong: similarity ranking is a search aid, not a legal review. State rules, court procedures, agency portals, fees, deadlines and laws change. Each topic has sources and a verification month, but that date does not guarantee the information is still current. Users should check the cited official source and consult an advocate before acting, especially when a deadline, arrest, safety risk, large financial loss or court matter is involved.
+- Tree-sitter covers Python, JavaScript, JSX, TypeScript and TSX. C and C++,
+  dynamically generated code, most framework behavior and runtime configuration
+  are outside this release. A partial syntax tree makes the scan incomplete.
+- Source labels use identifier and type names. Aliases, uncertain control flow,
+  reused names and incomplete sanitization models can produce false alarms or
+  missed flows. The tracker follows simple assignments and one direct helper
+  call in the same file. It cannot reconstruct an entire application.
+- The credential check flags logging. An account token might have no relation to
+  an identifiable person. Check ownership, destination and exposure before
+  applying a privacy provision. The scanner does not determine jurisdiction,
+  consent, legal basis, processing purpose or whether a recipient is authorized.
+- API checks cover specific operations and identifiers. An apparent cache
+  write or scraping operation may be permitted by an applicable exception.
+  Review the customer's contract, region, service tier and current terms.
+- Dependency graphs depend on local evidence. An unresolved graph can contain
+  additional packages. Python, Go and Cargo packages may be listed with unknown
+  licenses. License headers and npm metadata can be stale or wrong. A copyleft
+  identifier prompts review of use, linking, modifications or distribution.
+  It cannot establish incompatibility on its own.
+- The notice inventory cannot reconstruct missing copyright notices,
+  attributions or upstream NOTICE files. Obtain them from the actual release
+  artifacts. Confirm dual-license choices and exceptions before shipping.
 
-Legal Lens does not predict case outcomes or determine whether a person is legally entitled to a result. It does not represent users, file complaints, contact police or government offices, or review original documents. Do not rely on it for emergency instructions; contact emergency services or a qualified lawyer/legal-aid provider directly.
+## Evidence and time
 
-## Privacy and data handling
+The bundled corpus covers [selected sources](TAXONOMY.md). The privacy and API
+excerpts are short snapshots checked on 17 December 2026. Follow the citation to
+read the full text and verify applicability and amendments. The scanner excludes
+future-dated privacy passages. In particular, the selected DPDP clauses are
+scheduled for 13 May 2027 under
+[G.S.R. 843(E)](https://upload.indiacode.nic.in/showfile?actid=AC_CEN_45_0_00003_2023-22_1763464807080&filename=c56ceae6c383460ca69577428d36828b.pdf&type=hindinotification#page=2).
+An otherwise relevant candidate with no eligible source makes the scan incomplete.
 
-Search history is kept in the browser's `localStorage` on the device and can be removed from the history panel. It is not synchronized to an account because Legal Lens has no account system. Anyone who can use the same browser profile may be able to see that history. Users should avoid entering names, phone numbers, addresses, case numbers or other identifying details.
+The deterministic verifier checks file contents, locations and stored passages.
+Only the live mode adds a second model call. Both model responses can be wrong,
+and a veto can hide a valid issue. Inspect dismissals, warnings and the actual
+repository before making a release decision. An incomplete scan warrants a rerun.
 
-The backend writes submitted questions and feedback to local log files for demo tuning. Common email addresses, Indian mobile numbers and Aadhaar-like number sequences are redacted before logging, but this pattern-based cleanup is not guaranteed to remove every identifier. Do not submit confidential, privileged, financial or highly sensitive information. Log files may be lost when a free hosting service restarts or redeploys; the demo does not promise durable storage or a retention schedule.
+## Privacy and trust boundaries
 
-If the optional Anthropic provider is enabled, low-confidence legal questions may be sent from the backend to that provider for a response. The API key stays server-side, but users should not include personal or confidential details. In mock mode, the app returns a canned answer and makes no model request.
+Use a trusted installation, cache and output directory. Treat the checkout as
+untrusted input. Review only repositories you have permission to inspect.
+For unfamiliar repositories use a read-only mount and the network-disabled
+container. The file walker has a fixed directory exclusion list and does not
+implement every Git ignore rule.
 
-## Responsible use
+Local mode downloads model weights on first use. It runs inference on the CPU
+and stores the legal corpus and vectors locally. It does not send source code to
+an inference provider. No remote repository cloning or package installation
+takes place during analysis.
 
-The app labels curated and AI-generated responses separately, shows source links where available, and uses conservative fallback behavior when it cannot match a topic. These measures reduce confusion but do not eliminate error. The project should be presented as a prototype, not as a production legal service. Before broader use, it needs regular legal review, stronger privacy controls, tested deletion and retention policies, monitoring for harmful failure modes, and an accessible way to reach human legal assistance.
+Live mode sends Anthropic a digest-based evidence ID, line numbers, rule and
+category descriptions, proposed review action and selected public passages.
+The critic also receives the model proposal and a structural rendering of the
+cited line with words and numbers masked. This still discloses aspects of the
+project. Obtain authorization for this data transfer and consider provider
+retention, costs and regional processing rules. Store keys outside the checkout.
+
+Reports contain paths, package names, versions, line numbers and license data.
+Treat them as internal records. The GitHub Action uploads them as workflow
+artifacts and can post a status and link on the pull request. Limit repository
+and artifact access, configure retention and disable comments where necessary.

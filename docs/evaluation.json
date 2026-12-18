@@ -1,0 +1,79 @@
+{
+  "mode": "local",
+  "repositories": 9,
+  "tp": 12,
+  "fp": 0,
+  "fn": 0,
+  "precision": 1.0,
+  "recall": 1.0,
+  "f1": 1.0,
+  "correct_citations": 12,
+  "citation_accuracy": 1.0,
+  "mean_ms": 103.44,
+  "median_ms": 66.39,
+  "cases": {
+    "across": {
+      "ms": 66.39,
+      "tp": 1,
+      "extra": [],
+      "missed": [],
+      "dismissed": 0
+    },
+    "aggregate": {
+      "ms": 4.42,
+      "tp": 0,
+      "extra": [],
+      "missed": [],
+      "dismissed": 1
+    },
+    "alias": {
+      "ms": 9.62,
+      "tp": 1,
+      "extra": [],
+      "missed": [],
+      "dismissed": 0
+    },
+    "clean": {
+      "ms": 7.48,
+      "tp": 0,
+      "extra": [],
+      "missed": [],
+      "dismissed": 0
+    },
+    "demo": {
+      "ms": 214.67,
+      "tp": 3,
+      "extra": [],
+      "missed": [],
+      "dismissed": 0
+    },
+    "licenses": {
+      "ms": 79.94,
+      "tp": 1,
+      "extra": [],
+      "missed": [],
+      "dismissed": 0
+    },
+    "privacy": {
+      "ms": 170.53,
+      "tp": 2,
+      "extra": [],
+      "missed": [],
+      "dismissed": 0
+    },
+    "safe": {
+      "ms": 12.4,
+      "tp": 0,
+      "extra": [],
+      "missed": [],
+      "dismissed": 0
+    },
+    "terms": {
+      "ms": 365.53,
+      "tp": 4,
+      "extra": [],
+      "missed": [],
+      "dismissed": 0
+    }
+  }
+}

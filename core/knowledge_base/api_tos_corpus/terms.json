@@ -1,0 +1,77 @@
+{
+  "reviewed_on": "2026-12-17",
+  "documents": [
+    {
+      "authority": "GitHub",
+      "title": "GitHub Terms of Service",
+      "version": "Effective 2026-04-27",
+      "url": "https://docs.github.com/en/site-policy/github-terms/github-terms-of-service#h-api-terms",
+      "clauses": [
+        {
+          "section": "H, API token sharing",
+          "quote": "You may not share API tokens to exceed GitHub's rate limitations.",
+          "context": "Check the purpose of token pooling or rotation after the GitHub API returns a rate limit response."
+        },
+        {
+          "section": "H, API downloads",
+          "quote": "for spamming purposes",
+          "context": "Review GitHub API collection of user contact details when the workflow suggests bulk unsolicited outreach."
+        }
+      ]
+    },
+    {
+      "authority": "OpenAI",
+      "title": "OpenAI Services Agreement",
+      "version": "Effective 2026-01-01",
+      "url": "https://openai.com/policies/services-agreement/",
+      "clauses": [
+        {
+          "section": "3.3(g)",
+          "quote": "buy, sell, or transfer API keys from, to, or with a third party",
+          "context": "Check whether an integration transfers OpenAI API keys to an outside party. Confirm the applicable service contract."
+        },
+        {
+          "section": "3.3(i)",
+          "quote": "violate or circumvent Usage Limits",
+          "context": "Review attempts to evade usage limits, distinguishing them from ordinary retry and backoff behavior."
+        }
+      ]
+    },
+    {
+      "authority": "Google Maps",
+      "title": "Google Maps Platform Terms of Service",
+      "version": "Reviewed 2026-12-17",
+      "url": "https://cloud.google.com/maps-platform/terms",
+      "clauses": [
+        {
+          "section": "3.2.3(a)",
+          "quote": "scrape Google Maps Content for use outside the Services",
+          "context": "Check bulk extraction, copying or rehosting of Maps content for use outside the service. Verify regional terms."
+        },
+        {
+          "section": "3.2.3(b)",
+          "quote": "except as expressly permitted under the Maps Service Specific Terms",
+          "context": "Review caching of Google Maps API responses. Check service-specific permissions, content type, region and retention period."
+        }
+      ]
+    },
+    {
+      "authority": "Stripe",
+      "title": "Stripe Services Agreement, General Terms",
+      "version": "Last modified 2026-09-28",
+      "url": "https://stripe.com/legal/ssa",
+      "clauses": [
+        {
+          "section": "3, Stripe Account Security",
+          "quote": "prevent the unauthorized access, disclosure, or use of its Stripe Account Credentials",
+          "context": "Review controls for keeping Stripe credentials out of logs and public clients. Verify the applicable account country and contract."
+        },
+        {
+          "section": "12, Stripe Account Credentials",
+          "quote": "which includes the Stripe API keys",
+          "context": "Stripe defines account credentials to include API keys. Establish which key type is in use before assessing exposure."
+        }
+      ]
+    }
+  ]
+}

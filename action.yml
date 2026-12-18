@@ -1,0 +1,70 @@
+name: LegalLens
+description: Inspect a checkout locally, upload the review and enforce the release gate
+inputs:
+  path:
+    description: Checkout directory relative to the workspace
+    default: "."
+  exclude:
+    description: Optional checkout-relative directory to skip
+    default: ""
+  comment:
+    description: Post a summary on same-repository pull requests
+    default: "true"
+outputs:
+  exit-code:
+    description: Zero for pass, one for review, two for incomplete
+    value: ${{ steps.scan.outputs.code }}
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      with:
+        python-version: "3.11"
+    - id: scan
+      shell: bash
+      env:
+        SCAN_PATH: ${{ inputs.path }}
+        EXCLUDED: ${{ inputs.exclude }}
+        ACTION_ROOT: ${{ github.action_path }}
+      run: |
+        set -euo pipefail
+        work="$(mktemp -d "$RUNNER_TEMP/legallens.XXXXXXXX")"
+        cd "$work"
+        python -I -m venv venv
+        venv/bin/python -I -m pip install --quiet "$ACTION_ROOT"
+        args=()
+        if [[ -n "$EXCLUDED" ]]; then args+=(--exclude "$EXCLUDED"); fi
+        code=0
+        venv/bin/legallens scan "$GITHUB_WORKSPACE/$SCAN_PATH" --local \
+          --output "$work/reports" --cache-dir "$work/cache" "${args[@]}" || code=$?
+        echo "code=$code" >> "$GITHUB_OUTPUT"
+        echo "reports=$work/reports" >> "$GITHUB_OUTPUT"
+    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: legallens-reports
+        path: ${{ steps.scan.outputs.reports }}
+        if-no-files-found: error
+    - name: Update pull request summary
+      if: inputs.comment == 'true' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
+      uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+      env:
+        GATE_CODE: ${{ steps.scan.outputs.code }}
+      with:
+        script: |
+          const marker = '<!-- legallens-review -->'
+          const state = {0: 'PASS', 1: 'REVIEW'}[process.env.GATE_CODE] || 'INCOMPLETE'
+          const url = process.env.GITHUB_SERVER_URL + '/' + process.env.GITHUB_REPOSITORY + '/actions/runs/' + process.env.GITHUB_RUN_ID
+          const body = marker + '\n**LegalLens — ' + state + '**\n\n[Open the review and notices](' + url + ')'
+          const issue = {...context.repo, issue_number: context.issue.number}
+          const comments = await github.paginate(github.rest.issues.listComments, issue)
+          const previous = comments.find(c => c.user.login === 'github-actions[bot]' && c.body.startsWith(marker))
+          if (previous) {
+            await github.rest.issues.updateComment({...context.repo, comment_id: previous.id, body})
+          } else {
+            await github.rest.issues.createComment({...issue, body})
+          }
+    - name: Enforce release gate
+      shell: bash
+      env:
+        GATE_CODE: ${{ steps.scan.outputs.code }}
+      run: exit "$GATE_CODE"

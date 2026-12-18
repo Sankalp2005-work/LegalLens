@@ -1,166 +1,175 @@
-# Legal Lens
+# LegalLens
 
-Legal Lens is a demo web app for Indian legal procedure questions. It searches a small curated knowledge base first, tolerates common English/Hinglish spelling variation, and labels any mock or AI fallback clearly. It is an educational prototype, not a legal service.
+LegalLens reviews a local checkout for dependency license questions, personal
+data flows, credential logging and selected API terms. Each reported item links
+a file and line to a verified reference passage and suggests what to check.
+A reviewer decides whether action is needed.
 
-## Features
+[Demo report](docs/demo/RELEASE_GATE.md) · [Notice inventory](docs/demo/NOTICES.txt) ·
+[Evaluation](docs/FINAL_REPORT.md) · [Scope and limitations](docs/LIMITATIONS_AND_ETHICS.md)
 
-- Curated guidance for 12 common topics, with source links, steps, documents, authorities and warnings.
-- English, Hindi and Hinglish query normalization with typo-tolerant topic ranking.
-- Safe fallback path with a mock mode for demos and optional server-side Anthropic configuration.
-- Search history stored in the browser, debounced suggestions, related questions and answer feedback.
-- API validation, a 30-request-per-minute per-IP limit, and a configurable single-origin CORS policy.
+## Web scanner
 
-## Screenshots
+The optional [React website](web/README.md) scans the default branch of a
+public GitHub repository. Paste a link, follow the scan, and inspect findings
+or download both files. The Python worker uses local mode with GDPR references.
+The sample report works without starting a scan.
 
-- **Desktop screenshot placeholder:** add a capture of the desktop answer view at `docs/screenshots/desktop.png`.
-- **Mobile screenshot placeholder:** add a capture of the mobile menu and answer view at `docs/screenshots/mobile.png`.
+After setting up the Python environment below, run these commands from the
+project root with Node.js 22.12 or newer installed.
 
-## Architecture
+```sh
+python -m pip install -r api/requirements.txt
+python -m core.knowledge_base.ingest_to_vectorstore
+npm ci --prefix web
+npm run build --prefix web
+python -m api
+```
+
+Open [LegalLens](http://127.0.0.1:8000/) or its [sample report](http://127.0.0.1:8000/sample).
+The CLI and GitHub Action run independently of the website.
+
+## First scan
+
+Use Python 3.11 or newer. Run these commands from the LegalLens checkout.
+
+```sh
+python -m venv .venv
+```
+
+Activate with `.\.venv\Scripts\Activate.ps1` in PowerShell or
+`source .venv/bin/activate` in Bash. Then install the package and scan the demo.
+
+```sh
+python -m pip install -e ".[test]"
+legallens scan tests/fixtures/demo --local --cache-dir .local --output .local/demo
+```
+
+The demo deliberately exits with **1**. Open `.local/demo/RELEASE_GATE.md` to see
+the AGPL dependency, credential log and Maps scraping call. Compare it with
+`legallens scan tests/fixtures/clean --local --cache-dir .local -o .local/clean`,
+which exits with **0**. See the [demo walkthrough](docs/DEMO.md).
+
+## Review a project
+
+```sh
+legallens scan ../my-project --local --framework GDPR --output .local/review
+```
+
+| Exit | Status | Meaning |
+| --- | --- | --- |
+| 0 | PASS | No verified review items in the patterns scanned. Read the coverage warnings. |
+| 1 | REVIEW | At least one item needs human review. |
+| 2 | INCOMPLETE | An input, parser, index, citation or provider failed, or the command was invalid. |
+
+A completed scan replaces `RELEASE_GATE.md` and `NOTICES.txt` in the output
+directory, which defaults to the checkout. Use a separate output directory for
+read-only projects. Invalid command options or unwritable destinations can prevent
+report creation. Unknown licenses and missing lock information appear as warnings.
+
+- Select a privacy reference with `--framework GDPR` (default), `CCPA` or `DPDP`.
+  The scanner checks provision dates against the local scan date. A future
+  provision cannot support a current finding.
+- Repeat `--exclude relative/directory` to omit specific subtrees. For a self-scan
+  use `--exclude tests/fixtures` to omit intentional examples. The walker skips
+  links, virtual environments and common generated directories.
+- Keep `--cache-dir` in a trusted location. The default is
+  `~/.cache/legallens`. Set `LEGALLENS_CACHE` to reuse another directory.
+  The examples use `.local` in the trusted LegalLens checkout.
+
+## How it works
 
 ```text
-Browser (React + Vite)
-  ├─ localStorage: private recent-search history
-  └─ /api requests (Vite proxy locally; VITE_API_BASE_URL after deployment)
-       ↓
-FastAPI backend
-  ├─ validation, CORS and in-memory per-IP rate limit
-  ├─ normalizer → typo fixer → TF-IDF/fuzzy topic ranker
-  ├─ knowledge_base.json → curated answer
-  ├─ optional LLM fallback → clearly marked answer
-  └─ redacted query log and anonymous feedback log
+Local checkout
+  ├── package.json, requirements.txt, Cargo.toml, go.mod → dependency graphs
+  └── Python, JS/JSX, TS/TSX → Tree-sitter → bindings, calls and data flows
+                          ↓
+       License, privacy and API review candidates
+                          ↓
+       Local MiniLM vectors → ChromaDB → dated source passages
+                          ↓
+       Proposed review → evidence checks → independent critic
+                          ↓
+       RELEASE_GATE.md + NOTICES.txt + process exit code
 ```
 
-The app has no user accounts or database. Query and feedback logs are local files on the backend and may be lost when a host restarts or redeploys.
+The scanner reads project files without running installation scripts or fetching
+dependencies. It follows local npm lockfile v2/v3 data, Python `pylock.toml` or
+`uv.lock`, `Cargo.lock`, and a saved `go mod graph` export named
+`go-mod-graph.txt`. Dependency discovery is broader than license detection.
+Only explicit SPDX source comments and reachable npm lock entries provide
+license evidence today.
 
-## Local setup
+The first scan downloads the [MiniLM ONNX model](https://docs.trychroma.com/docs/embeddings/embedding-functions)
+and builds a local index. Subsequent scans reuse unchanged passages. To prefill
+the project-local cache, run `python -m core.knowledge_base.ingest_to_vectorstore`
+and then pass `--cache-dir .local`. The index contains only the
+[bundled references](core/knowledge_base), never the scanned repository.
 
-Requirements: Python 3.11+, Node.js 18+ and npm.
+## Reasoning modes
 
-### Windows
-
-Open two terminals from the repository root.
-
-Backend:
-
-```powershell
-cd backend
-py -3.11 -m venv .venv
-.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-Copy-Item .env.example .env
-python -m uvicorn app.main:app --reload --port 8001
-```
-
-Frontend:
-
-```powershell
-cd frontend
-npm install
-npm run dev
-```
-
-### macOS or Linux
-
-Open two terminals from the repository root.
-
-Backend:
+Local review is deterministic. It validates content hashes, parses cited source
+again and checks the selected passage against the dated corpus. No key is needed.
+The optional live mode adds a proposal and a separate critic request to Anthropic.
 
 ```sh
-cd backend
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.txt
-cp .env.example .env
-python -m uvicorn app.main:app --reload --port 8001
+python -m pip install -e ".[live]"
+legallens scan ../my-project --live --env-file /trusted/path/legallens.env --output .local/review
 ```
 
-Frontend:
+Use [the environment template](.env.example). Supply `ANTHROPIC_API_KEY` and
+`LLM_MODEL` through the environment or an explicit trusted file. Environment
+variables take precedence. `MOCK_LLM=false` enables live mode when neither flag
+is supplied. `--local` overrides it. No target environment file is loaded
+automatically. Read [what leaves the machine](docs/LIMITATIONS_AND_ETHICS.md)
+before enabling a paid provider.
+
+## GitHub Action
+
+The [example workflow](.github/workflows/legallens-ci.yml) checks out the
+trusted scanner separately from the code under review. In another project,
+replace the scanner repository and revision below with your published fork
+and a reviewed commit. Use an Ubuntu runner.
+
+```yaml
+name: LegalLens
+on: [pull_request]
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: OWNER/Legal-Lens@REVIEWED_COMMIT_SHA
+        with:
+          path: .
+          comment: "true"
+```
+
+The [composite action](action.yml) always selects local mode. It uploads reports
+before enforcing the exit code and updates one summary comment on eligible
+same-repository pull requests. Fork and Dependabot runs skip commenting.
+Set `comment: "false"` and remove write permission for read-only use. Configure
+a required status check in repository settings if merges should depend on the job.
+
+## Container and tests
 
 ```sh
-cd frontend
-npm install
-npm run dev
+docker build -t legallens .
+mkdir -p reports
+docker run --rm --network none -v "$PWD/tests/fixtures/demo:/repo:ro" -v "$PWD/reports:/reports" legallens
+python -m pytest -q
+python -m tests.evaluate
 ```
 
-Open `http://localhost:5173`. The API health indicator should show **API connected**. Interactive API docs are at `http://localhost:8001/docs`.
+The container examples use Bash. The image builds its own index and runs as
+UID 10001. Give that user write access to the reports mount. The unit suite
+uses offline fixtures. The evaluation uses real local embeddings from `.local`
+and can download the weights on first use.
 
-By default, `MOCK_LLM=true` avoids external API calls. To use Anthropic, set `MOCK_LLM=false`, `ANTHROPIC_API_KEY`, and optionally `LLM_MODEL` in `backend/.env`. Never put the key in frontend variables or commit it.
-
-## API reference
-
-All API routes are under `/api`. The API permits 30 requests per IP in a rolling 60-second window; excess requests receive HTTP `429` and a `Retry-After` header.
-
-| Method and path | Purpose |
-|---|---|
-| `GET /api/health` | Health check: `{"status":"ok"}` |
-| `GET /api/suggestions` | Six sample questions |
-| `GET /api/topics` | Topic IDs, titles and categories |
-| `POST /api/ask` | Ask a question, 3–300 characters: `{"query":"How do I file an RTI?"}` |
-| `POST /api/feedback` | Submit a vote: `{"query":"...","source":"curated","vote":"up"}` |
-
-`POST /api/ask` returns whether the answer is matched, its topic and confidence, structured guidance, sources, related questions, suggestions, a disclaimer, and a `source` label (`curated`, `ai` or `fallback`).
-
-## Deploy a demo
-
-Push this repository to a Git provider first. Deploy the backend and frontend as separate services. In every case, use the backend's exact public frontend origin for `FRONTEND_ORIGIN`, and set the frontend's `VITE_API_BASE_URL` to the backend URL with no trailing slash. Vite embeds `VITE_*` values at build time, so redeploy after changing one.
-
-### Render backend + Vercel frontend
-
-1. In Render, create a Web Service from the repository. Select the Docker runtime, keep the repository root as the build context, and set the Dockerfile path to `backend/Dockerfile`.
-2. Set the backend environment variables: `FRONTEND_ORIGIN=https://<your-site>.vercel.app` and `MOCK_LLM=true`. If using Anthropic, instead set `MOCK_LLM=false` and add `ANTHROPIC_API_KEY` as a secret. `LLM_MODEL` is optional.
-3. Set the health-check path to `/api/health`. Render supplies `PORT`; the Dockerfile binds Uvicorn to it.
-4. In Vercel, import the same repository. Set the project root directory to `frontend`, framework preset to Vite, build command to `npm run build`, and output directory to `dist`.
-5. Add `VITE_API_BASE_URL=https://<your-backend>.onrender.com` to the Vercel project's environment variables, deploy, then update Render's `FRONTEND_ORIGIN` to the exact Vercel origin and redeploy the backend.
-6. Open the frontend URL, ask a sample question, and check `<backend-url>/api/health` and `<backend-url>/docs`.
-
-Render's free web services currently spin down after 15 minutes without traffic, and a waking service can take about a minute. Treat that as a demo limitation. Its free filesystem is ephemeral, so local logs are not durable. See [Render's free plan limits](https://render.com/docs/free).
-
-### Railway backend alternative
-
-1. Create a Railway project from the GitHub repository.
-2. Set the service's Dockerfile path to `backend/Dockerfile` with the repository root as the build context (Railway supports `RAILWAY_DOCKERFILE_PATH=backend/Dockerfile`).
-3. Add `FRONTEND_ORIGIN`, `MOCK_LLM=true` and, only if needed, `ANTHROPIC_API_KEY` and `LLM_MODEL` as service variables.
-4. Generate a public domain in the service's Networking settings. Use that domain as `VITE_API_BASE_URL` in the frontend and make sure `FRONTEND_ORIGIN` matches the frontend's deployed origin.
-5. Deploy and verify `/api/health` and `/docs`.
-
-Railway's current Free plan provides $1 of monthly usage credit; the new-user trial has a one-time $5 credit for up to 30 days. Check current usage and plan limits before relying on it for a continuously available demo: [Railway free trial](https://docs.railway.com/pricing/free-trial) and [plans](https://docs.railway.com/pricing/plans).
-
-### Netlify frontend alternative
-
-1. Import the repository as a new Netlify site.
-2. Set the base directory to `frontend`, build command to `npm run build`, and publish directory to `dist`.
-3. Add `VITE_API_BASE_URL=https://<your-backend-domain>` to the site's build environment variables and deploy.
-4. Set the backend's `FRONTEND_ORIGIN` to the exact Netlify site origin, then redeploy the backend if that value changed.
-5. Verify the site, `/api/health` on the backend, and one sample question.
-
-Netlify documents these Vite build defaults as `npm run build` and `dist`: [Vite on Netlify](https://docs.netlify.com/build/frameworks/framework-setup-guides/vite/). Vercel's Vite guide explains the `VITE_` environment-variable prefix: [Vite on Vercel](https://vercel.com/docs/frameworks/frontend/vite).
-
-## Add a legal topic in five steps
-
-1. Open `backend/app/data/knowledge_base.json` and copy an existing topic object as a schema example; assign a unique, stable `id`.
-2. Write the category, English/Hindi titles, searchable English/Hinglish terms, and sample questions in English, Hinglish and Hindi.
-3. Add a plain-language answer with summary, steps, documents, authority and warnings; avoid unsupported fees, deadlines or legal claims.
-4. Add official source links and a `last_verified` month; check current law and state-specific requirements before including them.
-5. Add the new topic's related IDs, then run the backend tests and review how its queries rank in `tests/eval_set.csv` before submitting the change.
-
-## Tests and search evaluation
-
-From `backend`, activate the virtual environment and run:
-
-```sh
-python -m pytest -v
-```
-
-`tests/eval_set.csv` has 120 fixed queries (10 per topic). The evaluation reports top-1/top-3 accuracy and fails below 90% top-3. Current measured results are **96.7% top-1** and **100% top-3**. Keep evaluation labels fixed while improving topic data.
-
-## Limitations and ethics
-
-See [the one-page limitations and ethics note](docs/LIMITATIONS_AND_ETHICS.md) before presenting the demo.
-
-## Future improvements
-
-1. Expand curated coverage to more Indian states and state-specific processes.
-2. Add voice input and accessible speech output.
-3. Add Marathi, Bengali and other regional languages after validating translations.
-4. Ground the fallback model with retrieval over current official documents.
-5. Build a vetted legal-aid and lawyer directory with clear eligibility and referral rules.
+LegalLens offers no formal legal advice or indemnification. It performs static
+analysis only and no dynamic runtime penetration testing.

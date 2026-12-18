@@ -1,0 +1,60 @@
+{
+  "status": "REVIEW",
+  "sources": 2,
+  "manifests": 1,
+  "warnings": [],
+  "errors": [],
+  "findings": [
+    {
+      "kind": "terms",
+      "path": "maps.ts",
+      "line": 2,
+      "sourceLine": null,
+      "component": "",
+      "observation": "A scraping or bulk extraction call targets Maps content.",
+      "action": "Confirm the intended use and the terms for this service and region.",
+      "citation": {
+        "authority": "Google Maps",
+        "title": "Google Maps Platform Terms of Service",
+        "section": "3.2.3(a)",
+        "version": "Reviewed 2026-12-17",
+        "url": "https://cloud.google.com/maps-platform/terms",
+        "quote": "scrape Google Maps Content for use outside the Services"
+      }
+    },
+    {
+      "kind": "license",
+      "path": "package-lock.json",
+      "line": 18,
+      "sourceLine": null,
+      "component": "node_modules/network-helper",
+      "observation": "The declared license expression includes AGPL-3.0-only.",
+      "action": "Review modifications, network interaction and the source offer.",
+      "citation": {
+        "authority": "AGPL-3.0-only",
+        "title": "SPDX AGPL-3.0-only",
+        "section": "Characters 27649-28451",
+        "version": "v3.29.0",
+        "url": "https://github.com/spdx/license-list-data/blob/v3.29.0/text/AGPL-3.0-only.txt",
+        "quote": "to whom you convey the Program, the only way you could satisfy both those terms and this License would be to refrain entirely from conveying the Program.\n\n13. Remote Network Interaction; Use with the GNU General Public License.\n\nNotwithstanding any other provision of this License, if you modify the Program, your modified version must prominently offer all users interacting with it remotely through a computer network (if your version supports such interaction) an opportunity to receive the Corresponding Source of your version by providing access to the Corresponding Source from a network server at no charge, through some standard or customary means of facilitating copying of software.  This Corresponding Source shall include the Corresponding Source for any work covered by version 3 of the GNU"
+      }
+    },
+    {
+      "kind": "privacy",
+      "path": "service.py",
+      "line": 6,
+      "sourceLine": 4,
+      "component": "",
+      "observation": "An authentication token may reach a log or console.",
+      "action": "Remove or redact the value before logging. Review log access and retention. Check whether the credential identifies a person before applying privacy law.",
+      "citation": {
+        "authority": "GDPR",
+        "title": "General Data Protection Regulation",
+        "section": "Article 32(1)(a)",
+        "version": "EU 2016/679",
+        "url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng/",
+        "quote": "the pseudonymisation and encryption of personal data"
+      }
+    }
+  ]
+}

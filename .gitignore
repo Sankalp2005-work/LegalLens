@@ -4,11 +4,23 @@ __pycache__/
 .venv/
 venv/
 *.log
-
-# Node / Vite
-node_modules/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+RELEASE_GATE.md
+NOTICES.txt
+!docs/demo/RELEASE_GATE.md
+!docs/demo/NOTICES.txt
+*.egg-info/
+build/
 dist/
+
+# Private caches, embedded index, and retired web app backup
+/.local/
+node_modules/
 .vite/
+/web/test-results/
+/web/playwright-report/
 
 # Local environment files
 .env

@@ -1,0 +1,78 @@
+{
+  "reviewed_on": "2026-12-17",
+  "documents": [
+    {
+      "authority": "GDPR",
+      "title": "General Data Protection Regulation",
+      "version": "EU 2016/679",
+      "url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng/",
+      "effective_from": "2018-05-25",
+      "clauses": [
+        {
+          "section": "Article 5(1)(c)",
+          "quote": "adequate, relevant and limited to what is necessary",
+          "context": "Data minimisation. Compare the fields collected, logged or transmitted with the stated processing purpose."
+        },
+        {
+          "section": "Article 5(1)(e)",
+          "quote": "for no longer than is necessary",
+          "context": "Storage limitation. Review how long identifiable records remain in logs and backups. Check whether an archiving, research or statistical exception and safeguards apply."
+        },
+        {
+          "section": "Article 32(1)(a)",
+          "quote": "the pseudonymisation and encryption of personal data",
+          "context": "Security of processing. Assess the risks and context before deciding whether these example controls are appropriate."
+        }
+      ]
+    },
+    {
+      "authority": "CCPA",
+      "title": "California Consumer Privacy Act",
+      "version": "California Civil Code 1798.100 as amended by Proposition 24",
+      "url": "https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=CIV&sectionNum=1798.100.",
+      "effective_from": "2023-01-01",
+      "clauses": [
+        {
+          "section": "1798.100(a)(3)",
+          "quote": "length of time the business intends to retain",
+          "context": "Notice at collection. Compare retention periods for each personal information category with the notice. Check whether the business describes its criteria when a period cannot be given."
+        },
+        {
+          "section": "1798.100(c)",
+          "quote": "reasonably necessary and proportionate",
+          "context": "Review collection, use, retention and sharing against the original purpose or a compatible disclosed purpose."
+        },
+        {
+          "section": "1798.100(e)",
+          "quote": "reasonable security procedures and practices",
+          "context": "Check safeguards against unauthorized access and disclosure in light of the personal information involved."
+        }
+      ]
+    },
+    {
+      "authority": "DPDP",
+      "title": "Digital Personal Data Protection Act, 2023",
+      "version": "India Act 22 of 2023, commencement notification G.S.R. 843(E)",
+      "url": "https://www.meity.gov.in/static/uploads/2024/02/Digital-Personal-Data-Protection-Act-2023.pdf",
+      "effective_from": "2027-05-13",
+      "commencement_url": "https://upload.indiacode.nic.in/showfile?actid=AC_CEN_45_0_00003_2023-22_1763464807080&filename=c56ceae6c383460ca69577428d36828b.pdf&type=hindinotification#page=2",
+      "clauses": [
+        {
+          "section": "Section 6(1)",
+          "quote": "personal data as is necessary for such specified purpose",
+          "context": "For processing based on consent, compare requested data with the purpose the person agreed to."
+        },
+        {
+          "section": "Section 8(5)",
+          "quote": "reasonable security safeguards to prevent personal data breach",
+          "context": "Review safeguards for data under a Data Fiduciary's control, including processing outsourced to a Data Processor."
+        },
+        {
+          "section": "Section 8(7)(a)",
+          "quote": "upon the Data Principal withdrawing her consent",
+          "context": "Review erasure on consent withdrawal or when the purpose ends, whichever occurs first. Check any legal duty to retain records."
+        }
+      ]
+    }
+  ]
+}

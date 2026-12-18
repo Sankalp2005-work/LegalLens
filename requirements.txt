@@ -1,0 +1,2 @@
+# Install the CLI with the runtime dependencies declared in pyproject.toml.
+.

@@ -1,0 +1,65 @@
+.scan-page, .report { margin: 50px auto; width: min(92%, 870px); overflow-wrap: anywhere; }
+.scan-page { padding: 44px 24px; text-align: center; max-width: 560px; }
+.scan-page h1 { font-size: 30px; margin: 16px 0 10px; }
+.scan-page svg { color: var(--teal); }
+.scan-page .error-icon { color: var(--error); }
+.scan-page .btn { margin: 24px auto 0; width: fit-content; }
+.scan-page .btn svg { color: white; }
+.scan-page ol { display: grid; gap: 16px; width: fit-content; list-style: none; text-align: left; padding: 0; margin: 36px auto; }
+.scan-page li { display: flex; align-items: center; gap: 14px; color: var(--muted); }
+.scan-page li.active { color: var(--teal); font-weight: 650; }
+.scan-page li :is(svg, span) { width: 24px; height: 24px; }
+.scan-page li span { border: 1px solid var(--line); border-radius: 50%; text-align: center; font-size: 13px; line-height: 22px; }
+.scan-page small, .report small { color: var(--muted); display: block; margin-top: 12px; }
+.report-heading { margin: 22px 0; display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.report h1 { font-size: clamp(30px, 4vw, 44px); font-weight: 630; letter-spacing: -.05em; }
+.report p, .report li, .evidence blockquote { font-size: 15px; }
+.summary { padding: 28px 32px; }
+.outcome, .metrics, .metrics span, .filters, .downloads { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.outcome { color: var(--teal); font-size: 17px; }
+.outcome strong { font-size: 14px; letter-spacing: .07em; }
+.outcome span { color: var(--ink); font-weight: 600; }
+.outcome.REVIEW { color: #955b04; }
+.outcome.INCOMPLETE { color: var(--error); }
+.metrics { margin: 22px 0 13px; border-top: 1px solid var(--line); padding-top: 18px; gap: 32px; }
+.metrics span { gap: 9px; color: var(--muted); font-size: 14px; font-weight: 520; }
+.metrics strong { font-size: 26px; color: var(--ink); }
+.downloads { margin-top: 24px; }
+.downloads svg { width: 17px; }
+.report h3 { font-size: 16px; margin-bottom: 6px; }
+.coverage { margin-top: 17px; padding: 16px 20px; border-radius: 10px; background: #fff6e3; color: #644316; }
+.coverage ul { padding-left: 20px; margin: 0; line-height: 1.6; }
+.filters { margin: 36px 0 18px; gap: 6px; }
+.filters button { color: var(--muted); font-weight: 600; font-size: 14px; padding: 9px 14px; border-radius: 20px; }
+.filters button[aria-pressed=true], .filters button:hover:enabled { color: var(--teal); background: var(--sea); }
+.finding { margin-bottom: 12px; }
+.finding summary { padding: 22px 25px; display: flex; gap: 18px; align-items: center; list-style: none; border-radius: 18px; }
+.finding summary::-webkit-details-marker { display: none; }
+.finding-title { font-size: 17px; font-weight: 600; letter-spacing: -.015em; }
+.chevron { margin-left: auto; color: var(--muted); width: 19px; }
+.finding[open] .chevron { transform: rotate(180deg); }
+.evidence { padding: 0 26px 26px; }
+.evidence h3 { margin-top: 22px; }
+.file-line { gap: 8px; color: var(--teal); margin-bottom: 7px; }
+.file-line svg { width: 18px; }
+.evidence code { font-size: 14px; }
+.evidence blockquote { background: var(--mint); border-left: 3px solid var(--teal); margin: 10px 0; padding: 14px 17px; line-height: 1.6; white-space: pre-line; }
+.evidence small { margin-top: 4px; }
+.report .disclaimer { margin-top: 24px; font-size: 13px; }
+@media (max-width: 620px) {
+  .report, .scan-page { margin: 28px auto; }
+  .report-heading { gap: 10px; }
+  .summary { padding: 20px; }
+  .outcome { gap: 6px; font-size: 16px; }
+  .outcome span { width: 100%; }
+  .metrics { justify-content: space-between; gap: 10px; }
+  .metrics span { flex-direction: column; gap: 0; align-items: start; font-size: 12px; }
+  .downloads button { width: 100%; }
+  .filters { gap: 3px; margin-top: 25px; }
+  .filters button { font-size: 12px; padding: 10px 7px; }
+  .finding summary { display: grid; grid-template-columns: 1fr auto; gap: 12px; padding: 18px; }
+  .finding .badge { justify-self: start; }
+  .finding-title { grid-column: span 2; }
+  .chevron { grid-column: 2; grid-row: 1; }
+  .evidence { padding: 0 18px 20px; }
+}

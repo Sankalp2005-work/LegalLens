@@ -1,0 +1,15 @@
+# yaml-language-server: $schema=https://render.com/schema/render.yaml.json
+services:
+  - type: web
+    name: legallens-api
+    runtime: docker
+    dockerfilePath: ./api/Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    # Paid compute and disk. One API and worker share a single SQLite database.
+    plan: 1c-2g
+    numInstances: 1
+    disk:
+      name: legallens-jobs
+      mountPath: /var/data
+      sizeGB: 1
